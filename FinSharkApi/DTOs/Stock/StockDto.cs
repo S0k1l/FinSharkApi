@@ -1,4 +1,6 @@
-﻿namespace FinSharkApi.DTOs.Stock
+﻿using FinSharkApi.DTOs.Comments;
+
+namespace FinSharkApi.DTOs.Stock
 {
     public class StockDto
     {
@@ -9,5 +11,6 @@
         public decimal LastDiv { get; set; }
         public string Industry { get; set; } = string.Empty;
         public long MarketCap { get; set; }
+        public List<CommentsDto> Comments { get; set; }
     }
 }

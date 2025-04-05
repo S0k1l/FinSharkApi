@@ -16,6 +16,7 @@ namespace FinSharkApi.Mappers
                 MarketCap = stockModel.MarketCap,
                 Purchase = stockModel.Purchase,
                 Symbol = stockModel.Symbol,
+                Comments = stockModel.Comments.Select(c => c.ToCommentDto()).ToList(),
             };
         }
 
