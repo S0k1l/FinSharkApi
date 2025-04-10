@@ -23,6 +23,11 @@ namespace FinSharkApi.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
             var comments = await _commentRepository.GetAllAsync();
 
             var commentsDto = comments.Select(s => s.ToCommentDto());
@@ -31,9 +36,14 @@ namespace FinSharkApi.Controllers
         }
 
         // GET api/comment/5
-        [HttpGet("{id}")]
+        [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)
         {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
             var comment = await _commentRepository.GetByIdAsync(id);
 
             if (comment == null)
@@ -45,9 +55,14 @@ namespace FinSharkApi.Controllers
         }
 
         // POST api/comment/5
-        [HttpPost("{stockId}")]
+        [HttpPost("{stockId:int}")]
         public async Task<IActionResult> Create([FromRoute] int stockId, [FromBody] CreateCommentDto commentDto)
         {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
             if (!await _stockRepository.isStockExist(stockId))
             {
                 return BadRequest("Stock does not exist");
@@ -61,9 +76,14 @@ namespace FinSharkApi.Controllers
         }
 
         // PUT api/comment/5
-        [HttpPut("{id}")]
+        [HttpPut("{id:int}")]
         public async Task<IActionResult> Update([FromRoute] int id, [FromBody] UpdateCommentRequestDto updateDto)
         {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
             var comment = await _commentRepository.UpdateAsync(id, updateDto.ToCommentFromUpdate());
 
             if (comment == null)
@@ -75,9 +95,22 @@ namespace FinSharkApi.Controllers
         }
 
         // DELETE api/comment/5
-        [HttpDelete("{id}")]
-        public void Delete(int id)
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Delete([FromRoute] int id)
         {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            var comment = await _commentRepository.DeleteAsync(id);
+
+            if (comment == null)
+            {
+                return NotFound("Comment not found");
+            }
+
+            return Ok(comment);
         }
     }
 }
