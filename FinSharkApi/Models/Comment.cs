@@ -1,5 +1,8 @@
-﻿namespace FinSharkApi.Models
+﻿using System.ComponentModel.DataAnnotations.Schema;
+
+namespace FinSharkApi.Models
 {
+    [Table("Comments")]
     public class Comment
     {
         public int Id { get; set; }
