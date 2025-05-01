@@ -1,6 +1,11 @@
 ﻿using FinSharkApi.DTOs.Comments;
+using FinSharkApi.Extensions;
+using FinSharkApi.Helpers;
 using FinSharkApi.Interfaces;
 using FinSharkApi.Mappers;
+using FinSharkApi.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
@@ -13,22 +18,31 @@ namespace FinSharkApi.Controllers
     {
         private readonly ICommentRepository _commentRepository;
         private readonly IStockRepository _stockRepository;
+        private readonly UserManager<AppUser> _userManager;
+        private readonly IFMPService _fMPService;
 
-        public CommentController(ICommentRepository commentRepository, IStockRepository stockRepository)
+        public CommentController(
+            ICommentRepository commentRepository,
+            IStockRepository stockRepository,
+            UserManager<AppUser> userManager,
+            IFMPService fMPService)
         {
             _commentRepository = commentRepository;
             _stockRepository = stockRepository;
+            _userManager = userManager;
+            _fMPService = fMPService;
         }
         // GET: api/comment
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        [Authorize]
+        public async Task<IActionResult> GetAll([FromQuery] CommentQueryObject queryObject)
         {
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
             }
 
-            var comments = await _commentRepository.GetAllAsync();
+            var comments = await _commentRepository.GetAllAsync(queryObject);
 
             var commentsDto = comments.Select(s => s.ToCommentDto());
 
@@ -54,21 +68,37 @@ namespace FinSharkApi.Controllers
             return Ok(comment.ToCommentDto());
         }
 
-        // POST api/comment/5
-        [HttpPost("{stockId:int}")]
-        public async Task<IActionResult> Create([FromRoute] int stockId, [FromBody] CreateCommentDto commentDto)
+        // POST api/comment/MSFT
+        [HttpPost("{symbol:alpha}")]
+        [Authorize]
+        public async Task<IActionResult> Create([FromRoute] string symbol, [FromBody] CreateCommentDto commentDto)
         {
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
             }
 
-            if (!await _stockRepository.isStockExist(stockId))
+            var stock = await _stockRepository.GetBySymbolAsync(symbol);
+
+            if (stock == null)
             {
-                return BadRequest("Stock does not exist");
+                stock = await _fMPService.FindStockBySymbolAsync(symbol);
+                if (stock == null)
+                {
+                    return BadRequest("Stock does not exists");
+                }
+                else
+                {
+                    await _stockRepository.CreateAsync(stock);
+                }
             }
 
-            var commentModel = commentDto.ToCommentFromCreate(stockId);
+            var userName = User.GetUsername();
+
+            var appUser = await _userManager.FindByNameAsync(userName);
+
+            var commentModel = commentDto.ToCommentFromCreate(stock.Id);
+            commentModel.AppUserId = appUser.Id;
 
             await _commentRepository.CreateAsync(commentModel);
 

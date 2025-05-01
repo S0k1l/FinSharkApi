@@ -1,4 +1,5 @@
 ﻿using FinSharkApi.Data;
+using FinSharkApi.Helpers;
 using FinSharkApi.Interfaces;
 using FinSharkApi.Models;
 using Microsoft.EntityFrameworkCore;
@@ -37,14 +38,26 @@ namespace FinSharkApi.Repository
             return comment;
         }
 
-        public async Task<List<Comment>> GetAllAsync()
+        public async Task<List<Comment>> GetAllAsync(CommentQueryObject queryObject)
         {
-            return await _context.Comments.ToListAsync();
+            var comments = _context.Comments.Include(c => c.AppUser).AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(queryObject.Symbol))
+            {
+                comments = comments.Where(c => c.Stock.Symbol == queryObject.Symbol);
+            }
+
+            if (queryObject.isDescending)
+            {
+                comments = comments.OrderByDescending(c => c.CreatedOn);
+            }
+
+            return await comments.ToListAsync();
         }
 
         public async Task<Comment?> GetByIdAsync(int id)
         {
-            return await _context.Comments.FindAsync(id);
+            return await _context.Comments.Include(c => c.AppUser).FirstOrDefaultAsync(c => c.Id == id);
         }
 
         public async Task<Comment?> UpdateAsync(int id, Comment commentModel)
